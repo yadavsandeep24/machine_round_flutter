@@ -10,7 +10,7 @@ class ChallengesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Bugs & optimisation: top 10')),
+      appBar: AppBar(title: const Text('Bugs & optimisation: top 20')),
       body: ListView.separated(
         itemCount: challenges.length,
         separatorBuilder: (_, __) => const Divider(height: 1),

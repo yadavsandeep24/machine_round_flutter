@@ -1,14 +1,14 @@
-# Bugs and optimisation: top 10 Flutter "fix this code" questions
+# Bugs and optimisation: top 20 Flutter "fix this code" questions
 
-Built from `01-minimal`. Many Flutter rounds include a **fix-the-bug / code-review / make-it-faster** part: the CRED Flutter round had code snippets to "find the error, predict the output, improve it"; Deloitte's live round asked to optimise a list to reduce rebuilds; PrepFlutter's machine-coding track has whole *Fix the Bug* and *Code Review* categories. These are the 10 that come up most, each as a runnable demo with a test that **proves** the bug and the fix.
+Built from `01-minimal`. Many Flutter rounds include a **fix-the-bug / code-review / make-it-faster** part: the CRED Flutter round had code snippets to "find the error, predict the output, improve it"; Deloitte's live round asked to optimise a list to reduce rebuilds; PrepFlutter's machine-coding track has whole *Fix the Bug* and *Code Review* categories. These are the 20 that come up most, each as a runnable demo with a test that **proves** the bug and the fix.
 
 ## How to practise
-1. `flutter run`. The home screen lists the 10 challenges. Each opens on **Buggy**: read the symptom, reproduce it, and say the cause out loud before tapping **Show answer**.
+1. `flutter run`. The home screen lists the 20 challenges. Each opens on **Buggy**: read the symptom, reproduce it, and say the cause out loud before tapping **Show answer**.
 2. Fix it yourself in `lib/challenges/cNN_*/buggy.dart` without opening `fixed.dart`.
 3. Run that challenge's test: `flutter test test/challenges/c03_controller_in_build_test.dart`. The buggy test asserts the broken behaviour, so after your fix, update it to the fixed expectations and it should pass.
 4. Compare with `fixed.dart`.
 
-## The 10
+## The 20
 
 | # | Type | Symptom (how it's reported) | Root cause | Fix | Test proves |
 |---|---|---|---|---|---|
@@ -22,17 +22,26 @@ Built from `01-minimal`. Many Flutter rounds include a **fix-the-bug / code-revi
 | 8 | Perf | 2000-row leaderboard slow to open, high memory | `SingleChildScrollView` + `Column` builds every row | `ListView.builder` + `itemExtent` | 2000 builds vs < 30 |
 | 9 | Perf | Selecting a user stutters | Page-level `setState` rebuilds every visible row | `BlocSelector` per row, `context.select` for the count | Many rows vs exactly 1 rebuilt per tap |
 | 10 | Perf | App freezes when a big list loads | `jsonDecode` of ~5 MB on the UI isolate | `compute(parse, body)` with a top-level function | Background result equals the UI-thread result |
+| 11 | Bug | Crash: "Stream has already been listened to" | Two StreamBuilders on one single-subscription stream | `StreamController.broadcast()` | buggy throws `StateError`; fixed shows the price in both widgets |
+| 12 | Bug | Whole home screen errors when one widget fails | `Future.wait` fails fast and discards the rest | wrap each future into data-or-error | buggy throws; fixed returns 2 sections + 1 error |
+| 13 | Perf | Pulsing card janks | static child built inside `AnimatedBuilder.builder` | pass it as `child` / `ScaleTransition` | 30 frames: 30 builds vs 1 |
+| 14 | Perf | Photo grid uses hundreds of MB | full-size decode for thumbnails | `cacheWidth` = tile × DPR | `NetworkImage` vs `ResizeImage(width: 360)` |
+| 15 | Perf | Typing in an unrelated field lags | filter + sort inside `build()` | compute when inputs change | 4 sorts vs 0 while typing |
+| 16 | Perf | Balance rebuilds on every poll | state without `==` | `Equatable` / records | 3 rebuilds vs 0 |
+| 17 | Bug | Amount field clears itself | `GlobalKey` created in `build()` | key as a State field | text wiped vs kept |
+| 18 | Bug | ₹0.30000000000000004; split doesn't add up | money in `double` | integer paise, remainder split | drift vs exact `[3334, 3333, 3333]` |
+| 19 | Bug | 1:30 AM payment under yesterday | UTC `.day` | `toLocal()` before grouping | day 4 vs 5 (IST) |
+| 20 | Bug | Memory grows per visit | controllers/focus nodes not disposed | `dispose()` everything | 3 live vs 0 |
 
 > Demo 10 shows the difference on a phone/emulator or desktop. On the **web**, `compute` runs on the main thread, so both versions freeze there.
 
 ## How to talk about it in the round
 Name the **symptom → root cause → fix → how you'd prevent it**:
-- **Prevent with lints:** `use_build_context_synchronously` (1), `cancel_subscriptions` and `close_sinks` (2), `prefer_const_constructors` (9). This repo enables them in `analysis_options.yaml`.
-- **Prevent with tests:** `testWidgets` already fails on leaked timers (2); widget tests catch layout errors (7); rebuild counters make performance claims testable (8, 9).
+- **Prevent with lints:** `use_build_context_synchronously` (1), `cancel_subscriptions` and `close_sinks` (2, 20), `prefer_const_constructors` (9, 13). This repo enables them in `analysis_options.yaml`.
+- **Prevent with tests:** `testWidgets` already fails on leaked timers (2); widget tests catch layout errors (7); rebuild counters make performance claims testable (8, 9, 13, 15, 16); a live-instance counter or `leak_tracker` catches missing `dispose` (20).
 - **Prove performance with DevTools:** Flutter Inspector → *Track widget rebuilds*; Performance view → frame chart (UI vs raster thread); `--profile` mode, never debug, for timing.
 
 ## Bonus quick ones (often asked as one-liners)
-- **"Stream has already been listened to":** a single-subscription stream listened to twice (two `StreamBuilder`s). Use `StreamController.broadcast()` or `asBroadcastStream()`.
 - **Double submit:** a button tapped twice sends two orders. Disable it while in flight, or use `droppable()` in Bloc; make the API idempotent with an idempotency key.
 - **Error swallowed:** `catch (_) {}` around a sync call, so the button "silently does nothing". Surface an error state and log it.
 - **`context` after `await`:** `Navigator.of(context)` after an async gap; check `context.mounted`.
@@ -48,6 +57,6 @@ lib/challenges/
   challenge.dart, challenges.dart        registry (symptom, cause, fix, demos)
   challenges_page.dart                   list + detail with Buggy/Fixed toggle
   demos.dart                             helpers for the navigation-based demos (1, 2)
-  c01_set_state_after_dispose/ … c10_json_on_ui_thread/   buggy.dart, fixed.dart (+ shared.dart)
-test/challenges/cNN_*_test.dart          one test file per challenge (26 tests in total, incl. core)
+  c01_set_state_after_dispose/ … c20_missing_dispose/   buggy.dart, fixed.dart (+ shared.dart)
+test/challenges/cNN_*_test.dart          one test file per challenge (47 tests in total, incl. core)
 ```

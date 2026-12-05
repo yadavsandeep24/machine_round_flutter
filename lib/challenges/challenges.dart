@@ -18,6 +18,26 @@ import 'c09_rebuild_storm/buggy.dart';
 import 'c09_rebuild_storm/fixed.dart';
 import 'c10_json_on_ui_thread/buggy.dart';
 import 'c10_json_on_ui_thread/fixed.dart';
+import 'c11_stream_listened_twice/buggy.dart';
+import 'c11_stream_listened_twice/fixed.dart';
+import 'c12_future_wait_fail_fast/buggy.dart';
+import 'c12_future_wait_fail_fast/fixed.dart';
+import 'c13_animated_builder_child/buggy.dart';
+import 'c13_animated_builder_child/fixed.dart';
+import 'c14_full_size_images/buggy.dart';
+import 'c14_full_size_images/fixed.dart';
+import 'c15_work_in_build/buggy.dart';
+import 'c15_work_in_build/fixed.dart';
+import 'c16_state_equality/buggy.dart';
+import 'c16_state_equality/fixed.dart';
+import 'c17_global_key_in_build/buggy.dart';
+import 'c17_global_key_in_build/fixed.dart';
+import 'c18_money_in_double/buggy.dart';
+import 'c18_money_in_double/fixed.dart';
+import 'c19_utc_vs_local_day/buggy.dart';
+import 'c19_utc_vs_local_day/fixed.dart';
+import 'c20_missing_dispose/buggy.dart';
+import 'c20_missing_dispose/fixed.dart';
 import 'challenge.dart';
 import 'demos.dart';
 
@@ -145,5 +165,119 @@ final List<Challenge> challenges = [
     fix: 'compute(parse, body) / Isolate.run with a top-level function; paginate the API too.',
     buggy: (_) => const CatalogBuggy(),
     fixed: (_) => const CatalogFixed(),
+  ),
+  Challenge(
+    number: 11,
+    title: 'Stream listened to twice',
+    kind: ChallengeKind.bug,
+    symptom: 'Crash: "Bad state: Stream has already been listened to".',
+    reproduce: 'Just open it: two StreamBuilders share one stream.',
+    rootCause: 'A default StreamController is single-subscription; the second listener throws.',
+    fix:
+        'StreamController.broadcast() / asBroadcastStream(); keep the latest value for late listeners.',
+    buggy: (_) => const PriceTickerBuggy(),
+    fixed: (_) => const PriceTickerFixed(),
+  ),
+  Challenge(
+    number: 12,
+    title: 'Future.wait fails the whole screen',
+    kind: ChallengeKind.bug,
+    symptom: 'Home screen shows an error page when only the offers widget failed.',
+    reproduce: 'Open it: the offers service is down.',
+    rootCause: 'Future.wait fails as soon as one future fails, discarding the others.',
+    fix: 'Wrap each future so it returns data or an error; render each section on its own.',
+    buggy: (_) => const DashboardBuggy(),
+    fixed: (_) => const DashboardFixed(),
+  ),
+  Challenge(
+    number: 13,
+    title: 'AnimatedBuilder rebuilds a static child',
+    kind: ChallengeKind.optimisation,
+    symptom: 'A pulsing card janks on low-end phones.',
+    reproduce: 'Enable "Track widget rebuilds" in DevTools and watch the card.',
+    rootCause: 'The card is created inside builder, so it rebuilds every animation frame.',
+    fix: 'Pass the static subtree as child; or use ScaleTransition/FadeTransition.',
+    buggy: (_) => const PulseBuggy(),
+    fixed: (_) => const PulseFixed(),
+  ),
+  Challenge(
+    number: 14,
+    title: 'Images decoded at full size',
+    kind: ChallengeKind.optimisation,
+    symptom: 'The photo grid uses hundreds of MB and crashes on old phones.',
+    reproduce: 'Scroll the grid; watch memory in DevTools.',
+    rootCause: 'A 2000×2000 image costs 16 MB decoded, even in a 120-point tile.',
+    fix:
+        'cacheWidth = tile × devicePixelRatio (ResizeImage); disk cache with cached_network_image.',
+    buggy: (_) => const PhotoGridBuggy(),
+    fixed: (_) => const PhotoGridFixed(),
+  ),
+  Challenge(
+    number: 15,
+    title: 'Expensive work inside build()',
+    kind: ChallengeKind.optimisation,
+    symptom: 'Typing in an unrelated field lags.',
+    reproduce: 'Type in the note field.',
+    rootCause: 'Filtering and sorting 5,000 rows runs on every rebuild.',
+    fix: 'Compute derived data when its inputs change and keep it; build() only reads.',
+    buggy: (_) => const TopSpendsBuggy(),
+    fixed: (_) => const TopSpendsFixed(),
+  ),
+  Challenge(
+    number: 16,
+    title: 'Bloc state without value equality',
+    kind: ChallengeKind.optimisation,
+    symptom: 'The balance card rebuilds on every poll although nothing changed.',
+    reproduce: 'Tap Poll a few times.',
+    rootCause:
+        'Equal data in a new object is "different", so Cubit emits and BlocBuilder rebuilds.',
+    fix: 'Equatable / records / ==, so equal states are skipped; buildWhen for finer control.',
+    buggy: (_) => const BalanceBuggy(),
+    fixed: (_) => const BalanceFixed(),
+  ),
+  Challenge(
+    number: 17,
+    title: 'GlobalKey created in build()',
+    kind: ChallengeKind.bug,
+    symptom: 'The amount field clears itself when the fee updates.',
+    reproduce: 'Type an amount, then tap Recalculate fee.',
+    rootCause:
+        'A new key each build is a new identity, so the subtree and its State are recreated.',
+    fix: 'Create keys and controllers once as State fields.',
+    buggy: (_) => const TransferFormBuggy(),
+    fixed: (_) => const TransferFormFixed(),
+  ),
+  Challenge(
+    number: 18,
+    title: 'Money in double',
+    kind: ChallengeKind.bug,
+    symptom: '₹0.30000000000000004 on the bill; split parts don’t add up.',
+    reproduce: 'Open it.',
+    rootCause: 'Binary floating point can’t represent 0.1 exactly.',
+    fix: 'Integer paise; split with ~/ and give the remainder to the first parts.',
+    buggy: (_) => const MoneyBuggy(),
+    fixed: (_) => const MoneyFixed(),
+  ),
+  Challenge(
+    number: 19,
+    title: 'UTC day instead of local day',
+    kind: ChallengeKind.bug,
+    symptom: 'A payment made at 1:30 AM shows under yesterday’s date.',
+    reproduce: 'Open it.',
+    rootCause: 'DateTime.parse of a "Z" timestamp is UTC; .day reads the UTC calendar day.',
+    fix: 'toLocal() before grouping or formatting; store and send UTC.',
+    buggy: (_) => const StatementDayBuggy(),
+    fixed: (_) => const StatementDayFixed(),
+  ),
+  Challenge(
+    number: 20,
+    title: 'Controllers never disposed',
+    kind: ChallengeKind.bug,
+    symptom: 'Memory grows each time the OTP sheet opens.',
+    reproduce: 'Open and close the sheet several times; check the live count in tests/DevTools.',
+    rootCause: 'TextEditingController and FocusNode are created but never disposed.',
+    fix: 'dispose() every controller, focus node, subscription, timer and listener.',
+    buggy: (_) => const OtpSheetBuggy(),
+    fixed: (_) => const OtpSheetFixed(),
   ),
 ];
