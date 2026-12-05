@@ -1,14 +1,14 @@
-# Bugs and optimisation: top 20 Flutter "fix this code" questions
+# Bugs and optimisation: top 30 Flutter "fix this code" questions
 
-Built from `01-minimal`. Many Flutter rounds include a **fix-the-bug / code-review / make-it-faster** part: the CRED Flutter round had code snippets to "find the error, predict the output, improve it"; Deloitte's live round asked to optimise a list to reduce rebuilds; PrepFlutter's machine-coding track has whole *Fix the Bug* and *Code Review* categories. These are the 20 that come up most, each as a runnable demo with a test that **proves** the bug and the fix.
+Built from `01-minimal`. Many Flutter rounds include a **fix-the-bug / code-review / make-it-faster** part: the CRED Flutter round had code snippets to "find the error, predict the output, improve it"; Deloitte's live round asked to optimise a list to reduce rebuilds; PrepFlutter's machine-coding track has whole *Fix the Bug* and *Code Review* categories. These are the 30 that come up most, each as a runnable demo with a test that **proves** the bug and the fix.
 
 ## How to practise
-1. `flutter run`. The home screen lists the 20 challenges. Each opens on **Buggy**: read the symptom, reproduce it, and say the cause out loud before tapping **Show answer**.
+1. `flutter run`. The home screen lists the 30 challenges. Each opens on **Buggy**: read the symptom, reproduce it, and say the cause out loud before tapping **Show answer**.
 2. Fix it yourself in `lib/challenges/cNN_*/buggy.dart` without opening `fixed.dart`.
 3. Run that challenge's test: `flutter test test/challenges/c03_controller_in_build_test.dart`. The buggy test asserts the broken behaviour, so after your fix, update it to the fixed expectations and it should pass.
 4. Compare with `fixed.dart`.
 
-## The 20
+## The 30
 
 | # | Type | Symptom (how it's reported) | Root cause | Fix | Test proves |
 |---|---|---|---|---|---|
@@ -32,6 +32,16 @@ Built from `01-minimal`. Many Flutter rounds include a **fix-the-bug / code-revi
 | 18 | Bug | ₹0.30000000000000004; split doesn't add up | money in `double` | integer paise, remainder split | drift vs exact `[3334, 3333, 3333]` |
 | 19 | Bug | 1:30 AM payment under yesterday | UTC `.day` | `toLocal()` before grouping | day 4 vs 5 (IST) |
 | 20 | Bug | Memory grows per visit | controllers/focus nodes not disposed | `dispose()` everything | 3 live vs 0 |
+| 21 | Bug | "Looking up a deactivated widget's ancestor is unsafe" | `context` used after `await` | `context.mounted` check | buggy future throws; fixed completes and shows "Saved" when the user stays |
+| 22 | Bug | "setState() or markNeedsBuild() called during build" | child reports to parent from `build()` | lift data up / events only | error reported vs none |
+| 23 | Bug | "dependOnInheritedWidgetOfExactType … before initState() completed" | `MediaQuery.of` in `initState` | `didChangeDependencies` / `build` | error vs value read |
+| 24 | Bug | "A RenderFlex overflowed … on the right" | long text in a `Row` | `Expanded` + ellipsis | overflow at 360 pt vs none |
+| 25 | Bug | Bottom overflow when the keyboard opens | non-scrollable form `Column` | `SingleChildScrollView` | overflow with a 300 pt keyboard vs scrolls |
+| 26 | Bug | Charged twice | Pay enabled while in flight | in-flight guard + disabled button | 2 payments vs 1 |
+| 27 | Bug | "multiple heroes that share the same tag" | same Hero tag on every row | `'product-$id'` | error on transition vs smooth push |
+| 28 | Bug | "Tried to listen … from outside of the widget tree" | `context.watch` in `onPressed` | `context.read` | throws, count stays 0 vs count 1 |
+| 29 | Perf | Screen janks while a timer ticks | clock and chart share a paint layer | `RepaintBoundary` | 5 chart repaints vs 0 in 5 ticks |
+| 30 | Bug | Spinner forever, nothing in crash reports | fire-and-forget future, no handlers | try/catch + `FlutterError.onError` / `PlatformDispatcher.onError` | error escapes & stuck vs error state + reported |
 
 > Demo 10 shows the difference on a phone/emulator or desktop. On the **web**, `compute` runs on the main thread, so both versions freeze there.
 
@@ -42,14 +52,11 @@ Name the **symptom → root cause → fix → how you'd prevent it**:
 - **Prove performance with DevTools:** Flutter Inspector → *Track widget rebuilds*; Performance view → frame chart (UI vs raster thread); `--profile` mode, never debug, for timing.
 
 ## Bonus quick ones (often asked as one-liners)
-- **Double submit:** a button tapped twice sends two orders. Disable it while in flight, or use `droppable()` in Bloc; make the API idempotent with an idempotency key.
-- **Error swallowed:** `catch (_) {}` around a sync call, so the button "silently does nothing". Surface an error state and log it.
-- **`context` after `await`:** `Navigator.of(context)` after an async gap; check `context.mounted`.
+- **Error swallowed:** `catch (_) {}` around a call, so the button "silently does nothing". Surface an error state and log it (the opposite failure of 30).
 - **Image OOM in grids:** `Image.network(cacheWidth: …)` to decode at display size; `cached_network_image` for disk caching.
 - **Expensive work in `build`:** sorting or filtering inside `build`. Compute once in the state (see `UsersState.visible` on the `deloitte/*` branch).
 - **Helper methods vs widgets:** `_buildHeader()` rebuilds with its parent; a `const _Header()` widget can be skipped.
 - **Animations:** `AnimatedBuilder(child: …)` so the static subtree isn't rebuilt every frame; `RepaintBoundary` around something that repaints on its own.
-- **Opacity:** animating `Opacity` with `setState` repaints the subtree every frame; use `FadeTransition` / `AnimatedOpacity`.
 
 ## Files
 ```
@@ -57,6 +64,6 @@ lib/challenges/
   challenge.dart, challenges.dart        registry (symptom, cause, fix, demos)
   challenges_page.dart                   list + detail with Buggy/Fixed toggle
   demos.dart                             helpers for the navigation-based demos (1, 2)
-  c01_set_state_after_dispose/ … c20_missing_dispose/   buggy.dart, fixed.dart (+ shared.dart)
-test/challenges/cNN_*_test.dart          one test file per challenge (47 tests in total, incl. core)
+  c01_set_state_after_dispose/ … c30_unhandled_async_errors/   buggy.dart, fixed.dart (+ shared.dart)
+test/challenges/cNN_*_test.dart          one test file per challenge (69 tests in total, incl. core)
 ```

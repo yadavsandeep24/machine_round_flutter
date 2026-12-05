@@ -38,9 +38,33 @@ import 'c19_utc_vs_local_day/buggy.dart';
 import 'c19_utc_vs_local_day/fixed.dart';
 import 'c20_missing_dispose/buggy.dart';
 import 'c20_missing_dispose/fixed.dart';
+import 'c21_context_after_await/buggy.dart';
+import 'c21_context_after_await/fixed.dart';
+import 'c22_set_state_during_build/buggy.dart';
+import 'c22_set_state_during_build/fixed.dart';
+import 'c23_inherited_in_init_state/buggy.dart';
+import 'c23_inherited_in_init_state/fixed.dart';
+import 'c24_row_overflow/buggy.dart';
+import 'c24_row_overflow/fixed.dart';
+import 'c25_keyboard_overflow/buggy.dart';
+import 'c25_keyboard_overflow/fixed.dart';
+import 'c26_double_submit/buggy.dart';
+import 'c26_double_submit/fixed.dart';
+import 'c27_duplicate_hero_tags/buggy.dart';
+import 'c27_duplicate_hero_tags/fixed.dart';
+import 'c28_watch_in_callback/buggy.dart';
+import 'c28_watch_in_callback/fixed.dart';
+import 'c29_repaint_boundary/buggy.dart';
+import 'c29_repaint_boundary/fixed.dart';
+import 'c30_unhandled_async_errors/buggy.dart';
+import 'c30_unhandled_async_errors/fixed.dart';
+import 'c30_unhandled_async_errors/shared.dart';
 import 'challenge.dart';
 import 'demos.dart';
 
+Future<void> _slowSave() => Future.delayed(const Duration(seconds: 2));
+Future<void> _slowPay() => Future.delayed(const Duration(seconds: 2));
+final _demoReporter = CrashReporter();
 Future<String> _slowProfile() => Future.delayed(const Duration(milliseconds: 800), () => 'Ada');
 
 final List<Challenge> challenges = [
@@ -279,5 +303,120 @@ final List<Challenge> challenges = [
     fix: 'dispose() every controller, focus node, subscription, timer and listener.',
     buggy: (_) => const OtpSheetBuggy(),
     fixed: (_) => const OtpSheetFixed(),
+  ),
+  Challenge(
+    number: 21,
+    title: 'Context used after await',
+    kind: ChallengeKind.bug,
+    symptom: 'Crash: "Looking up a deactivated widget\'s ancestor is unsafe" after saving.',
+    reproduce: 'Tap Save, then go back before it finishes.',
+    rootCause: 'The screen closed during the await; its context no longer has ancestors.',
+    fix:
+        'Check context.mounted (or mounted) after every await; capture the messenger before awaiting.',
+    buggy: (_) => const SaveProfileBuggy(save: _slowSave),
+    fixed: (_) => const SaveProfileFixed(save: _slowSave),
+  ),
+  Challenge(
+    number: 22,
+    title: 'setState during build',
+    kind: ChallengeKind.bug,
+    symptom: 'Red screen: "setState() or markNeedsBuild() called during build".',
+    reproduce: 'Just open it.',
+    rootCause:
+        'A child reports data to its parent from build(), so the parent calls setState mid-frame.',
+    fix: 'Lift the data up; change state only from events; addPostFrameCallback as a last resort.',
+    buggy: (_) => const CartBuggy(),
+    fixed: (_) => const CartFixed(),
+  ),
+  Challenge(
+    number: 23,
+    title: 'InheritedWidget read in initState',
+    kind: ChallengeKind.bug,
+    symptom: 'Error: "dependOnInheritedWidgetOfExactType … called before initState() completed".',
+    reproduce: 'Just open it.',
+    rootCause:
+        'Theme/MediaQuery/watch need the element wired into the tree, which happens after initState.',
+    fix: 'Read in build or didChangeDependencies (which also runs when the value changes).',
+    buggy: (_) => const HeaderBuggy(),
+    fixed: (_) => const HeaderFixed(),
+  ),
+  Challenge(
+    number: 24,
+    title: 'RenderFlex overflow in a Row',
+    kind: ChallengeKind.bug,
+    symptom: 'Yellow-black stripes: "A RenderFlex overflowed by N pixels on the right".',
+    reproduce: 'Open it on a phone-width screen.',
+    rootCause: 'A Row gives children unlimited width; the long merchant name takes it all.',
+    fix: 'Expanded/Flexible for the text, plus maxLines and TextOverflow.ellipsis.',
+    buggy: (_) => const TxnRowBuggy(),
+    fixed: (_) => const TxnRowFixed(),
+  ),
+  Challenge(
+    number: 25,
+    title: 'Keyboard overflow on a form',
+    kind: ChallengeKind.bug,
+    symptom: '"Bottom overflowed by 180 pixels" when the keyboard opens.',
+    reproduce: 'Tap a lower field so the keyboard opens.',
+    rootCause: 'The body shrinks by the keyboard height but a Column cannot shrink or scroll.',
+    fix: 'Scrollable form (SingleChildScrollView / ListView), keyboardDismissBehavior.onDrag.',
+    buggy: (_) => const AddressFormBuggy(),
+    fixed: (_) => const AddressFormFixed(),
+  ),
+  Challenge(
+    number: 26,
+    title: 'Double submit on Pay',
+    kind: ChallengeKind.bug,
+    symptom: 'Customer charged twice after a double tap.',
+    reproduce: 'Double-tap Pay.',
+    rootCause: 'The button stays enabled while the request is in flight.',
+    fix: 'In-flight guard + disabled button (droppable() in Bloc); idempotency key on the server.',
+    buggy: (_) => const PayButtonBuggy(pay: _slowPay),
+    fixed: (_) => const PayButtonFixed(pay: _slowPay),
+  ),
+  Challenge(
+    number: 27,
+    title: 'Duplicate Hero tags',
+    kind: ChallengeKind.bug,
+    symptom: 'Crash: "There are multiple heroes that share the same tag".',
+    reproduce: 'Tap a product.',
+    rootCause: 'Every row uses the same Hero tag; pairing fails when the transition starts.',
+    fix: 'Unique tags from the data id (\'product-\$id\'), matching on both routes.',
+    buggy: (_) => const ProductListBuggy(),
+    fixed: (_) => const ProductListFixed(),
+  ),
+  Challenge(
+    number: 28,
+    title: 'context.watch in a callback',
+    kind: ChallengeKind.bug,
+    symptom: 'Tapping + throws "Tried to listen to a value … from outside of the widget tree".',
+    reproduce: 'Tap +.',
+    rootCause: 'watch subscribes the widget to changes; it is only valid during build.',
+    fix: 'context.read in callbacks; watch/select/BlocBuilder in build, low in the tree.',
+    buggy: (_) => const CounterBuggy(),
+    fixed: (_) => const CounterFixed(),
+  ),
+  Challenge(
+    number: 29,
+    title: 'Repaint storm from a ticking clock',
+    kind: ChallengeKind.optimisation,
+    symptom: 'The statement screen janks while the session timer runs.',
+    reproduce: 'Turn on DevTools "Highlight repaints" and watch the chart.',
+    rootCause: 'The clock and the chart share a layer, so every tick repaints the chart.',
+    fix:
+        'RepaintBoundary around the frequently changing part; FadeTransition instead of Opacity + setState.',
+    buggy: (_) => const StatementBuggy(),
+    fixed: (_) => const StatementFixed(),
+  ),
+  Challenge(
+    number: 30,
+    title: 'Unhandled async errors',
+    kind: ChallengeKind.bug,
+    symptom: 'Sync spins forever and crash reporting shows nothing.',
+    reproduce: 'Tap Sync now (the server is down).',
+    rootCause: 'A fire-and-forget future throws with no catch and no global handler.',
+    fix:
+        'try/catch with an error state + FlutterError.onError and PlatformDispatcher.onError to crash reporting.',
+    buggy: (_) => const SyncButtonBuggy(sync: syncNow),
+    fixed: (_) => SyncButtonFixed(sync: syncNow, reporter: _demoReporter),
   ),
 ];
