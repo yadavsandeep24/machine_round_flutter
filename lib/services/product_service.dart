@@ -3,8 +3,7 @@ import 'package:dio/dio.dart';
 import '../models/product.dart';
 
 class ProductService {
-  ProductService({Dio? dio})
-    : _dio = dio ?? Dio(BaseOptions(baseUrl: 'https://dummyjson.com/'));
+  ProductService(this._dio);
 
   final Dio _dio;
 

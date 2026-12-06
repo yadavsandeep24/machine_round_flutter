@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../di/locator.dart';
 import '../viewmodels/products_viewmodel.dart';
 import 'product_detail_screen.dart';
 
@@ -14,7 +15,7 @@ class ProductsScreen extends StatefulWidget {
 }
 
 class _ProductsScreenState extends State<ProductsScreen> {
-  late final ProductsViewModel _vm = widget.viewModel ?? ProductsViewModel();
+  late final ProductsViewModel _vm = widget.viewModel ?? getIt<ProductsViewModel>();
 
   @override
   void initState() {

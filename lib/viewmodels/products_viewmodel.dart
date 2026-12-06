@@ -4,7 +4,7 @@ import '../models/product.dart';
 import '../services/product_service.dart';
 
 class ProductsViewModel extends ChangeNotifier {
-  ProductsViewModel({ProductService? service}) : _service = service ?? ProductService();
+  ProductsViewModel(this._service);
 
   final ProductService _service;
 

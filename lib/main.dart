@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'di/locator.dart';
 import 'ui/theme.dart';
 import 'views/products_screen.dart';
 
 void main() {
+  setupLocator();
   runApp(const App());
 }
 

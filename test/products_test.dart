@@ -1,5 +1,7 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:machine_round/di/locator.dart';
 import 'package:machine_round/models/product.dart';
 import 'package:machine_round/services/product_service.dart';
 import 'package:machine_round/viewmodels/products_viewmodel.dart';
@@ -7,6 +9,8 @@ import 'package:machine_round/views/products_screen.dart';
 
 /// Returns whatever we queue up instead of calling the network.
 class FakeProductService extends ProductService {
+  FakeProductService() : super(Dio());
+
   final List<Object> responses = []; // a List<Product> or an Exception
 
   @override
@@ -39,7 +43,7 @@ void main() {
   group('ProductsViewModel', () {
     test('success fills products', () async {
       final service = FakeProductService()..responses.add([product(1), product(2)]);
-      final vm = ProductsViewModel(service: service);
+      final vm = ProductsViewModel(service);
 
       await vm.loadProducts();
 
@@ -50,7 +54,7 @@ void main() {
 
     test('failure sets an error', () async {
       final service = FakeProductService()..responses.add(Exception('no internet'));
-      final vm = ProductsViewModel(service: service);
+      final vm = ProductsViewModel(service);
 
       await vm.loadProducts();
 
@@ -63,7 +67,7 @@ void main() {
   group('ProductsScreen', () {
     Future<void> pump(WidgetTester tester, FakeProductService service) async {
       await tester.pumpWidget(
-        MaterialApp(home: ProductsScreen(viewModel: ProductsViewModel(service: service))),
+        MaterialApp(home: ProductsScreen(viewModel: ProductsViewModel(service))),
       );
       await tester.pumpAndSettle();
     }
@@ -105,6 +109,28 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Description 1'), findsOneWidget);
+    });
+  });
+
+  group('DI', () {
+    tearDown(getIt.reset);
+
+    testWidgets('the screen gets its view model from get_it', (tester) async {
+      final service = FakeProductService()..responses.add([product(1)]);
+      // Swap the real service for the fake, then build the screen with no arguments.
+      getIt
+        ..registerSingleton<ProductService>(service)
+        ..registerFactory<ProductsViewModel>(() => ProductsViewModel(getIt<ProductService>()));
+
+      await tester.pumpWidget(const MaterialApp(home: ProductsScreen()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Product 1'), findsOneWidget);
+    });
+
+    test('setupLocator registers everything', () {
+      setupLocator();
+      expect(getIt<ProductsViewModel>(), isA<ProductsViewModel>());
     });
   });
 }
