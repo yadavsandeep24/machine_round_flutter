@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 
 import 'ui/theme.dart';
+import 'views/products_screen.dart';
 
 void main() {
   runApp(const App());
 }
 
 class App extends StatelessWidget {
-  const App({super.key});
+  const App({super.key, this.home});
+
+  /// Tests can pass their own home screen.
+  final Widget? home;
 
   @override
   Widget build(BuildContext context) {
@@ -16,9 +20,7 @@ class App extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
-      home: const Scaffold(
-        body: Center(child: Text('Start here')),
-      ),
+      home: home ?? const ProductsScreen(),
     );
   }
 }
