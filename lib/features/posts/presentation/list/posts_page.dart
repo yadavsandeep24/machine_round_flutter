@@ -7,6 +7,7 @@ import '../../../../core/router/app_router.dart';
 import '../../../../core/ui/view_status.dart';
 import '../../../../core/ui/widgets/state_views.dart';
 import '../../../favorites/favorite_button.dart';
+import '../../../theme/theme_picker_sheet.dart';
 import '../../domain/post.dart';
 import 'posts_bloc.dart';
 
@@ -30,6 +31,7 @@ class PostsView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Posts'),
+        actions: const [ThemePickerButton()],
         bottom: const PreferredSize(preferredSize: Size.fromHeight(64), child: _SearchField()),
       ),
       body: BlocConsumer<PostsBloc, PostsState>(

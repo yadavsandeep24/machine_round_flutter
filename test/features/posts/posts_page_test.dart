@@ -5,6 +5,7 @@ import 'package:machine_round/core/error/app_exception.dart';
 import 'package:machine_round/core/storage/key_value_store.dart';
 import 'package:machine_round/features/favorites/favorites_cubit.dart';
 import 'package:machine_round/features/favorites/favorites_repository.dart';
+import 'package:machine_round/features/theme/theme_cubit.dart';
 import 'package:machine_round/features/posts/presentation/list/posts_bloc.dart';
 import 'package:machine_round/features/posts/presentation/list/posts_page.dart';
 
@@ -13,8 +14,11 @@ import '../../helpers/fake_post_repository.dart';
 /// The widget tree owns the bloc, so it is closed when the tree is disposed.
 /// Do not `await bloc.close()` inside testWidgets: a bloc whose transformer
 /// uses switchMap/asyncExpand never finishes closing in the fake-async zone.
-Widget _host(FakePostRepository repo) => BlocProvider(
-  create: (_) => FavoritesCubit(LocalFavoritesRepository(InMemoryStore())),
+Widget _host(FakePostRepository repo) => MultiBlocProvider(
+  providers: [
+    BlocProvider(create: (_) => FavoritesCubit(LocalFavoritesRepository(InMemoryStore()))),
+    BlocProvider(create: (_) => ThemeCubit(InMemoryStore())),
+  ],
   child: MaterialApp(
     home: BlocProvider(
       create: (_) => PostsBloc(repo, debounce: Duration.zero)..add(const PostsStarted()),

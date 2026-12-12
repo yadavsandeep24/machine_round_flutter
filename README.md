@@ -16,7 +16,7 @@ The sample feature fetches posts from `jsonplaceholder.typicode.com`, caches the
 | `feature/post-detail` | Cubit detail screen, `/posts/:id`, cache-then-network fallback, parallel comments with record `.wait` |
 | `feature/pagination-manual` | Load-more with a scroll trigger, footer states, end detection, refresh-vs-load-more race guard |
 | `feature/search-debounce` | Debounced server-side search with `switchMap` cancellation, instant clear, distinct, retry |
-| `main` | Everything above plus app-wide favorites (`FavoritesCubit` above the router, per-row `context.select`) |
+| `main` | Everything above plus app-wide favorites (`FavoritesCubit` above the router, per-row `context.select`) and a theme picker (palette button in the app bar: 12 seed colours, Light / Dark / System, saved across restarts) |
 
 **Company and practice problems** (each built from `01-minimal`; sources in [docs/INTERVIEW_RESEARCH.md](docs/INTERVIEW_RESEARCH.md)):
 
@@ -59,6 +59,12 @@ presentation/               domain/                       data/
 | Concurrency control | Manual (`isClosed`, request tokens) | Per-event transformers: `droppable()` for refresh/load-more, debounce + `switchMap` for search |
 | State | Sealed classes (`Loading/Loaded/Error`) | One immutable state with `copyWith` |
 | Use it when | Simple screens | Many interactions, or when debounce/cancel/drop matters |
+
+## Theme picker (on `main`)
+- `ThemeCubit` (`lib/features/theme/`) holds the seed colour and `ThemeMode`; it is provided above `MaterialApp`, which rebuilds `theme`/`darkTheme`/`themeMode` from it. Material 3's `ColorScheme.fromSeed` derives every colour from the one seed.
+- Saved in `KeyValueStore` and read **synchronously** when the cubit is created, so the first frame already uses the saved theme (no flash of indigo).
+- The sheet (`showThemePicker`) has swatches (each announced to screen readers as "Teal theme colour", selected or not), a segmented Light / Dark / System switch, a live preview and Reset. The sheet is a new route, so it gets the cubit through `BlocProvider.value`.
+- Tests: cubit (defaults, save and restore, corrupt storage, no duplicate emits, reset) and the picker through the real `App` (recolours the app, selected swatch, dark mode, reset).
 
 ## Pagination
 - **Trigger:** `NotificationListener<ScrollNotification>` sends `PostsNextPageRequested` when `extentAfter < 400`.
